@@ -1,0 +1,436 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Account registration and session operations
+  - name: bootcamps
+    description: Personal bootcamp tracking and community discovery
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Create a user account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Account created and signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicUser"
+        "400":
+          description: Invalid registration details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "409":
+          description: Account could not be created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: Sign in to an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicUser"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get the current signed-in user
+      responses:
+        "200":
+          description: Current account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentSession"
+  /auth/logout:
+    post:
+      operationId: logoutUser
+      tags: [auth]
+      summary: End the current session
+      responses:
+        "204":
+          description: Session ended
+  /auth/forgot-password:
+    post:
+      operationId: requestPasswordReset
+      tags: [auth]
+      summary: Request password reset information
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordInput"
+      responses:
+        "200":
+          description: Generic response that does not reveal account existence
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResetPasswordResponse"
+  /bootcamps:
+    get:
+      operationId: listMyBootcamps
+      tags: [bootcamps]
+      summary: List the signed-in user's bootcamps
+      responses:
+        "200":
+          description: Personal bootcamp records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BootcampList"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "502":
+          description: Supabase request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "503":
+          description: Supabase storage is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+    post:
+      operationId: createBootcamp
+      tags: [bootcamps]
+      summary: Add a bootcamp to the signed-in user's list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BootcampInput"
+      responses:
+        "201":
+          description: Bootcamp created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bootcamp"
+        "400":
+          description: Invalid bootcamp details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "502":
+          description: Supabase request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "503":
+          description: Supabase storage is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+  /bootcamps/community:
+    get:
+      operationId: listCommunityBootcamps
+      tags: [bootcamps]
+      summary: List shared bootcamp records without account details
+      responses:
+        "200":
+          description: Community bootcamp records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BootcampList"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "502":
+          description: Supabase request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "503":
+          description: Supabase storage is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+  /bootcamps/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      operationId: updateBootcampStatus
+      tags: [bootcamps]
+      summary: Update a bootcamp status owned by the signed-in user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BootcampStatusUpdate"
+      responses:
+        "200":
+          description: Bootcamp status updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bootcamp"
+        "400":
+          description: Invalid bootcamp details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "404":
+          description: Bootcamp not found for this account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "502":
+          description: Supabase request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "503":
+          description: Supabase storage is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+    delete:
+      operationId: deleteBootcamp
+      tags: [bootcamps]
+      summary: Delete a bootcamp owned by the signed-in user
+      responses:
+        "204":
+          description: Bootcamp deleted
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "404":
+          description: Bootcamp not found for this account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "502":
+          description: Supabase request failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+        "503":
+          description: Supabase storage is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthError"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    PublicUser:
+      type: object
+      required: [id, fullName, institution, email]
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        institution:
+          type: string
+        email:
+          type: string
+          format: email
+    CurrentSession:
+      type: object
+      required: [user]
+      properties:
+        user:
+          anyOf:
+            - $ref: "#/components/schemas/PublicUser"
+            - type: "null"
+    BootcampStatus:
+      type: string
+      enum: [Başvuruldu, Devam Ediyor, Mezun]
+    Bootcamp:
+      type: object
+      required: [id, bootcampName, company, status, createdAt]
+      properties:
+        id:
+          type: integer
+        bootcampName:
+          type: string
+        company:
+          type: string
+        status:
+          $ref: "#/components/schemas/BootcampStatus"
+        createdAt:
+          type: string
+          format: date-time
+    BootcampList:
+      type: array
+      items:
+        $ref: "#/components/schemas/Bootcamp"
+    BootcampInput:
+      type: object
+      required: [bootcampName, company, status]
+      properties:
+        bootcampName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        company:
+          type: string
+          minLength: 1
+          maxLength: 120
+        status:
+          $ref: "#/components/schemas/BootcampStatus"
+    BootcampStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: "#/components/schemas/BootcampStatus"
+    RegisterInput:
+      type: object
+      required: [fullName, institution, email, password, consent]
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 120
+        institution:
+          type: string
+          minLength: 2
+          maxLength: 160
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+        consent:
+          type: boolean
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+    ForgotPasswordInput:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+    ResetPasswordResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+    AuthError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
